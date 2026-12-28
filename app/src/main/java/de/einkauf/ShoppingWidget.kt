@@ -1,6 +1,7 @@
 package de.einkauf
 
 import android.content.Context
+import android.content.Intent
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
@@ -40,7 +41,10 @@ class ShoppingWidget : GlanceAppWidget() {
                         .padding(16.dp),
                 ) {
                     // Tipp auf Kopfzeile öffnet die App
-                    Column(GlanceModifier.fillMaxWidth().clickable(actionStartActivity<MainActivity>())) {
+                    Column(
+                        GlanceModifier.fillMaxWidth()
+                            .clickable(actionStartActivity(Intent(context, MainActivity::class.java))),
+                    ) {
                         Text("Einkauf", style = TextStyle(color = GlanceTheme.colors.onPrimaryContainer, fontSize = 14.sp))
                         Text(
                             if (items.isNotEmpty() && left == 0) "Alle ${items.size} gekauft" else "$left zu kaufen",
@@ -54,7 +58,9 @@ class ShoppingWidget : GlanceAppWidget() {
                     if (items.isEmpty()) {
                         Text(
                             "Liste starten – in der App Artikel hinzufügen",
-                            modifier = GlanceModifier.clickable(actionStartActivity<MainActivity>()),
+                            modifier = GlanceModifier.clickable(
+                                actionStartActivity(Intent(context, MainActivity::class.java)),
+                            ),
                             style = TextStyle(color = GlanceTheme.colors.onPrimaryContainer, fontSize = 14.sp),
                         )
                     } else {
