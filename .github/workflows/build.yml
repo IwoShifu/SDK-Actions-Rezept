@@ -1,4 +1,5 @@
 name: APK bauen
+# Enthält das komplette Projekt: andere Dateien im Repository werden nicht gebraucht.
 on:
   workflow_dispatch:
 
@@ -6,7 +7,6 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -14,16 +14,1010 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.9
-      - name: Projektordner finden
+      - name: "Datei build.gradle.kts"
         run: |
-          echo "Dateien im Repository:"
-          find . -not -path './.git/*' -type f | head -50
-          F=$(find . -name settings.gradle.kts -not -path './.git/*' | head -1)
-          if [ -z "$F" ]; then echo "settings.gradle.kts fehlt im Repository"; exit 1; fi
-          echo "PROJ=$(dirname "$F")" >> "$GITHUB_ENV"
+          mkdir -p "bau/app"
+          cat > "bau/app/build.gradle.kts" <<'DATEIENDE'
+          plugins {
+              id("com.android.application")
+              id("org.jetbrains.kotlin.android")
+              id("org.jetbrains.kotlin.plugin.compose")
+          }
+
+          android {
+              namespace = "de.einkauf"
+              compileSdk = 35
+
+              defaultConfig {
+                  applicationId = "de.einkauf"
+                  minSdk = 26
+                  targetSdk = 35
+                  versionCode = 2
+                  versionName = "2.0"
+              }
+              // Immer derselbe Schlüssel, damit neue Versionen über die alte installiert werden können
+              signingConfigs {
+                  getByName("debug") {
+                      storeFile = file("debug.keystore")
+                      storePassword = "android"
+                      keyAlias = "androiddebugkey"
+                      keyPassword = "android"
+                  }
+              }
+              buildTypes {
+                  release { isMinifyEnabled = false }
+              }
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+              kotlinOptions { jvmTarget = "17" }
+              buildFeatures { compose = true }
+          }
+
+          dependencies {
+              implementation(platform("androidx.compose:compose-bom:2024.09.03"))
+              implementation("androidx.compose.material3:material3")
+              implementation("androidx.compose.ui:ui")
+              implementation("androidx.activity:activity-compose:1.9.2")
+              implementation("androidx.glance:glance-appwidget:1.1.0")
+              implementation("androidx.glance:glance-material3:1.1.0")
+          }
+          DATEIENDE
+      - name: "Datei debug.keystore"
+        run: |
+          mkdir -p "bau/app"
+          base64 -d > "bau/app/debug.keystore" <<'DATEIENDE'
+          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
+          DATEIENDE
+      - name: "Datei AndroidManifest.xml"
+        run: |
+          mkdir -p "bau/app/src/main"
+          cat > "bau/app/src/main/AndroidManifest.xml" <<'DATEIENDE'
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+              <application
+                  android:allowBackup="true"
+                  android:icon="@mipmap/ic_launcher"
+                  android:label="Einkaufsliste"
+                  android:supportsRtl="true"
+                  android:theme="@style/Theme.Einkauf">
+
+                  <activity
+                      android:name=".MainActivity"
+                      android:windowSoftInputMode="adjustResize"
+                      android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+
+                  <receiver
+                      android:name=".ShoppingWidgetReceiver"
+                      android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                      </intent-filter>
+                      <meta-data
+                          android:name="android.appwidget.provider"
+                          android:resource="@xml/shopping_widget_info" />
+                  </receiver>
+              </application>
+          </manifest>
+          DATEIENDE
+      - name: "Datei Colors.kt"
+        run: |
+          mkdir -p "bau/app/src/main/java/de/einkauf"
+          cat > "bau/app/src/main/java/de/einkauf/Colors.kt" <<'DATEIENDE'
+          package de.einkauf
+
+          import android.content.Context
+          import android.os.Build
+          import androidx.compose.material3.ColorScheme
+          import androidx.compose.material3.darkColorScheme
+          import androidx.compose.material3.dynamicDarkColorScheme
+          import androidx.compose.material3.dynamicLightColorScheme
+          import androidx.compose.material3.lightColorScheme
+          import androidx.compose.ui.graphics.Color
+
+          /** Dieselben Farben für App und Widget: die Systemfarben des Handys, vor Android 12 ein festes Blau. */
+          fun appColors(ctx: Context, dark: Boolean): ColorScheme = when {
+              Build.VERSION.SDK_INT >= 31 -> if (dark) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx)
+              dark -> darkColorScheme(
+                  primary = Color(0xFF9DBBFF), primaryContainer = Color(0xFF234EA0), onPrimaryContainer = Color(0xFFD6E3FF),
+                  surface = Color(0xFF1D1D1F), onSurface = Color(0xFFE5E5E8), onSurfaceVariant = Color(0xFFC6C6CA),
+              )
+              else -> lightColorScheme(
+                  primary = Color(0xFF3A7BFF), primaryContainer = Color(0xFFD6E3FF), onPrimaryContainer = Color(0xFF234EA0),
+                  surface = Color(0xFFFAFAFC), onSurface = Color(0xFF1D1D1F), onSurfaceVariant = Color(0xFF4A4A4F),
+              )
+          }
+          DATEIENDE
+      - name: "Datei MainActivity.kt"
+        run: |
+          mkdir -p "bau/app/src/main/java/de/einkauf"
+          cat > "bau/app/src/main/java/de/einkauf/MainActivity.kt" <<'DATEIENDE'
+          package de.einkauf
+
+          import android.os.Bundle
+          import androidx.activity.ComponentActivity
+          import androidx.activity.compose.setContent
+          import androidx.activity.enableEdgeToEdge
+          import androidx.compose.foundation.isSystemInDarkTheme
+          import androidx.compose.material3.MaterialTheme
+          import androidx.compose.runtime.collectAsState
+          import androidx.compose.runtime.getValue
+
+          class MainActivity : ComponentActivity() {
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+                  enableEdgeToEdge()
+                  val startAdding = savedInstanceState == null && intent?.action == ACTION_ADD
+                  val flow = Store.items(this)
+                  setContent {
+                      val items by flow.collectAsState()
+                      MaterialTheme(colorScheme = appColors(this, isSystemInDarkTheme())) {
+                          ShoppingScreen(
+                              items = items,
+                              startAdding = startAdding,
+                              onAdd = { Store.add(this, it); refreshWidgets(this) },
+                              onToggle = { Store.toggle(this, it); refreshWidgets(this) },
+                              onClear = { Store.clearDone(this); refreshWidgets(this) },
+                          )
+                      }
+                  }
+              }
+
+              companion object {
+                  const val ACTION_ADD = "de.einkauf.ADD"
+              }
+          }
+          DATEIENDE
+      - name: "Datei ShoppingScreen.kt"
+        run: |
+          mkdir -p "bau/app/src/main/java/de/einkauf"
+          cat > "bau/app/src/main/java/de/einkauf/ShoppingScreen.kt" <<'DATEIENDE'
+          package de.einkauf
+
+          import androidx.compose.foundation.Canvas
+          import androidx.compose.foundation.background
+          import androidx.compose.foundation.border
+          import androidx.compose.foundation.clickable
+          import androidx.compose.foundation.layout.*
+          import androidx.compose.foundation.lazy.LazyColumn
+          import androidx.compose.foundation.lazy.items
+          import androidx.compose.foundation.selection.toggleable
+          import androidx.compose.foundation.shape.CircleShape
+          import androidx.compose.foundation.shape.RoundedCornerShape
+          import androidx.compose.foundation.text.BasicTextField
+          import androidx.compose.foundation.text.KeyboardActions
+          import androidx.compose.foundation.text.KeyboardOptions
+          import androidx.compose.material3.MaterialTheme
+          import androidx.compose.material3.Text
+          import androidx.compose.runtime.*
+          import androidx.compose.runtime.saveable.rememberSaveable
+          import androidx.compose.ui.Alignment
+          import androidx.compose.ui.Modifier
+          import androidx.compose.ui.draw.clip
+          import androidx.compose.ui.focus.FocusRequester
+          import androidx.compose.ui.focus.focusRequester
+          import androidx.compose.ui.geometry.Offset
+          import androidx.compose.ui.graphics.Color
+          import androidx.compose.ui.graphics.Path
+          import androidx.compose.ui.graphics.SolidColor
+          import androidx.compose.ui.graphics.StrokeCap
+          import androidx.compose.ui.graphics.drawscope.Stroke
+          import androidx.compose.ui.graphics.drawscope.scale
+          import androidx.compose.ui.graphics.vector.PathParser
+          import androidx.compose.ui.semantics.Role
+          import androidx.compose.ui.semantics.contentDescription
+          import androidx.compose.ui.semantics.semantics
+          import androidx.compose.ui.text.TextStyle
+          import androidx.compose.ui.text.font.FontWeight
+          import androidx.compose.ui.text.input.ImeAction
+          import androidx.compose.ui.text.input.KeyboardCapitalization
+          import androidx.compose.ui.text.style.TextAlign
+          import androidx.compose.ui.text.style.TextDecoration
+          import androidx.compose.ui.text.style.TextOverflow
+          import androidx.compose.ui.unit.Dp
+          import androidx.compose.ui.unit.dp
+          import androidx.compose.ui.unit.sp
+          import kotlin.math.roundToInt
+
+          private const val BAG =
+              "M4.4 6.8L15.6 6.8L16.6 17L3.4 17ZM7 9L7 5.8C7 4.1 8.3 2.8 10 2.8C11.7 2.8 13 4.1 13 5.8L13 9"
+
+          @Composable
+          fun ShoppingScreen(
+              items: List<Item>,
+              startAdding: Boolean,
+              onAdd: (String) -> Unit,
+              onToggle: (Long) -> Unit,
+              onClear: () -> Unit,
+          ) {
+              val c = MaterialTheme.colorScheme
+              val got = items.count { it.done }
+              val left = items.size - got
+              var adding by rememberSaveable { mutableStateOf(startAdding) }
+              var text by rememberSaveable { mutableStateOf("") }
+              val submit = {
+                  if (text.isNotBlank()) {
+                      onAdd(text)
+                      text = ""
+                  } else {
+                      adding = false
+                  }
+              }
+
+              Column(
+                  Modifier.fillMaxSize().background(c.primaryContainer).safeDrawingPadding().padding(16.dp),
+              ) {
+                  Row(Modifier.fillMaxWidth()) {
+                      Column(Modifier.weight(1f).padding(start = 4.dp, top = 4.dp)) {
+                          Row(verticalAlignment = Alignment.CenterVertically) {
+                              Bag(20.dp, c.primary, 1.6f)
+                              Label("Einkauf", 15, c.onPrimaryContainer.copy(alpha = 0.8f), Modifier.padding(start = 6.dp))
+                          }
+                          Label(
+                              "$left zu kaufen", 34,
+                              if (items.isNotEmpty() && left == 0) c.primary else c.onPrimaryContainer,
+                              Modifier.padding(top = 4.dp), FontWeight.Bold,
+                          )
+                      }
+                      Box(
+                          Modifier.size(48.dp).clip(CircleShape).background(c.onPrimaryContainer)
+                              .clickable(role = Role.Button) { if (adding) submit() else adding = true }
+                              .semantics { contentDescription = "Artikel hinzufügen" },
+                          contentAlignment = Alignment.Center,
+                      ) { Plus(c.primaryContainer) }
+                  }
+                  Spacer(Modifier.height(16.dp))
+
+                  // Der Kassenzettel
+                  Column(
+                      Modifier.weight(1f).fillMaxWidth()
+                          .background(c.surface, RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)),
+                  ) {
+                      if (adding) {
+                          AddField(text, { text = it }, submit)
+                          Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp).height(1.dp).background(c.onSurfaceVariant.copy(alpha = 0.3f)))
+                      }
+                      if (items.isEmpty()) {
+                          Column(
+                              Modifier.weight(1f).fillMaxWidth().clickable { adding = true }.padding(20.dp),
+                              verticalArrangement = Arrangement.Center,
+                              horizontalAlignment = Alignment.CenterHorizontally,
+                          ) {
+                              if (!adding) {
+                                  Bag(140.dp, c.onSurfaceVariant, 1.2f)
+                                  Spacer(Modifier.height(12.dp))
+                              }
+                              Label("Liste starten", 17, c.onSurface, weight = FontWeight.Bold)
+                              Spacer(Modifier.height(6.dp))
+                              Label("Mit + ersten Artikel hinzufügen", 14, c.onSurfaceVariant)
+                          }
+                      } else {
+                          LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(vertical = 6.dp)) {
+                              items(items, key = { it.id }) { item -> ItemRow(item) { onToggle(item.id) } }
+                          }
+                          Row(
+                              Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 16.dp, end = 12.dp),
+                              verticalAlignment = Alignment.CenterVertically,
+                          ) {
+                              Label(
+                                  if (left == 0) "Alle ${items.size} gekauft" else "$got von ${items.size} gekauft",
+                                  17, c.onSurface, Modifier.weight(1f), FontWeight.Bold,
+                              )
+                              if (got > 0) {
+                                  Box(
+                                      Modifier.height(40.dp).clip(CircleShape).border(1.dp, c.onSurfaceVariant, CircleShape)
+                                          .clickable(role = Role.Button, onClick = onClear)
+                                          .semantics { contentDescription = "$got gekaufte entfernen" }
+                                          .padding(horizontal = 16.dp),
+                                      contentAlignment = Alignment.Center,
+                                  ) { Label("Leeren", 15, c.onSurface, weight = FontWeight.Medium) }
+                              }
+                          }
+                      }
+                  }
+                  Zigzag(c.surface)
+              }
+          }
+
+          @Composable
+          private fun AddField(text: String, onText: (String) -> Unit, submit: () -> Unit) {
+              val c = MaterialTheme.colorScheme
+              val focus = remember { FocusRequester() }
+              LaunchedEffect(Unit) { focus.requestFocus() }
+              Box(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp), contentAlignment = Alignment.CenterStart) {
+                  if (text.isEmpty()) Label("Artikel hinzufügen", 17, c.onSurfaceVariant)
+                  BasicTextField(
+                      value = text,
+                      onValueChange = onText,
+                      modifier = Modifier.fillMaxWidth().focusRequester(focus),
+                      singleLine = true,
+                      textStyle = TextStyle(color = c.onSurface, fontSize = 17.sp),
+                      cursorBrush = SolidColor(c.primary),
+                      keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+                      keyboardActions = KeyboardActions(onDone = { submit() }),
+                  )
+              }
+          }
+
+          @Composable
+          private fun ItemRow(item: Item, onToggle: () -> Unit) {
+              val c = MaterialTheme.colorScheme
+              Row(
+                  Modifier.fillMaxWidth().toggleable(item.done, role = Role.Checkbox) { onToggle() }
+                      .heightIn(min = 52.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+                  verticalAlignment = Alignment.CenterVertically,
+              ) {
+                  Text(
+                      item.name, Modifier.weight(1f).padding(end = 12.dp),
+                      color = if (item.done) c.onSurfaceVariant else c.onSurface,
+                      fontSize = 17.sp, letterSpacing = 0.sp, lineHeight = 24.sp,
+                      textDecoration = if (item.done) TextDecoration.LineThrough else null,
+                  )
+                  if (item.done) {
+                      Canvas(Modifier.size(24.dp)) {
+                          drawCircle(c.onSurface)
+                          val u = size.width / 24f
+                          val check = Path().apply { moveTo(7f * u, 12.4f * u); lineTo(10.6f * u, 16f * u); lineTo(17f * u, 8.8f * u) }
+                          drawPath(check, c.surface, style = Stroke(2.2f * u, cap = StrokeCap.Round))
+                      }
+                  } else {
+                      Box(Modifier.size(24.dp).border(1.5.dp, c.onSurfaceVariant, CircleShape))
+                  }
+              }
+          }
+
+          @Composable
+          private fun Label(
+              text: String, size: Int, color: Color, modifier: Modifier = Modifier, weight: FontWeight = FontWeight.Normal,
+          ) = Text(
+              text, modifier, color = color, fontSize = size.sp, fontWeight = weight, letterSpacing = 0.sp,
+              lineHeight = (size * 1.2f).sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Start,
+          )
+
+          @Composable
+          private fun Bag(size: Dp, color: Color, stroke: Float) {
+              val path = remember { PathParser().parsePathString(BAG).toPath() }
+              Canvas(Modifier.size(size)) {
+                  scale(this.size.width / 20f, pivot = Offset.Zero) {
+                      drawPath(path, color, style = Stroke(stroke, cap = StrokeCap.Round))
+                  }
+              }
+          }
+
+          @Composable
+          private fun Plus(color: Color) = Canvas(Modifier.size(18.dp)) {
+              val w = 1.8.dp.toPx()
+              drawLine(color, Offset(0f, center.y), Offset(size.width, center.y), w, StrokeCap.Round)
+              drawLine(color, Offset(center.x, 0f), Offset(center.x, size.height), w, StrokeCap.Round)
+          }
+
+          @Composable
+          private fun Zigzag(color: Color) = Canvas(Modifier.fillMaxWidth().height(7.dp)) {
+              val n = (size.width / 8.dp.toPx()).roundToInt().coerceAtLeast(1)
+              val step = size.width / n
+              val p = Path().apply {
+                  moveTo(0f, 0f)
+                  for (i in 0 until n) {
+                      lineTo((i + 0.5f) * step, size.height)
+                      lineTo((i + 1) * step, 0f)
+                  }
+                  close()
+              }
+              drawPath(p, color)
+          }
+          DATEIENDE
+      - name: "Datei ShoppingWidget.kt"
+        run: |
+          mkdir -p "bau/app/src/main/java/de/einkauf"
+          cat > "bau/app/src/main/java/de/einkauf/ShoppingWidget.kt" <<'DATEIENDE'
+          package de.einkauf
+
+          import android.content.Context
+          import android.content.Intent
+          import android.graphics.Bitmap
+          import android.graphics.Canvas
+          import android.graphics.Paint
+          import android.graphics.Path
+          import androidx.compose.runtime.Composable
+          import androidx.compose.runtime.collectAsState
+          import androidx.compose.runtime.getValue
+          import androidx.compose.ui.unit.Dp
+          import androidx.compose.ui.unit.dp
+          import androidx.compose.ui.unit.sp
+          import androidx.glance.ColorFilter
+          import androidx.glance.GlanceId
+          import androidx.glance.GlanceModifier
+          import androidx.glance.GlanceTheme
+          import androidx.glance.Image
+          import androidx.glance.ImageProvider
+          import androidx.glance.LocalContext
+          import androidx.glance.LocalSize
+          import androidx.glance.action.Action
+          import androidx.glance.action.ActionParameters
+          import androidx.glance.action.actionParametersOf
+          import androidx.glance.action.clickable
+          import androidx.glance.appwidget.GlanceAppWidget
+          import androidx.glance.appwidget.GlanceAppWidgetReceiver
+          import androidx.glance.appwidget.SizeMode
+          import androidx.glance.appwidget.action.ActionCallback
+          import androidx.glance.appwidget.action.actionRunCallback
+          import androidx.glance.appwidget.action.actionStartActivity
+          import androidx.glance.appwidget.cornerRadius
+          import androidx.glance.appwidget.lazy.LazyColumn
+          import androidx.glance.appwidget.lazy.items
+          import androidx.glance.appwidget.provideContent
+          import androidx.glance.appwidget.updateAll
+          import androidx.glance.background
+          import androidx.glance.layout.*
+          import androidx.glance.material3.ColorProviders
+          import androidx.glance.text.FontWeight
+          import androidx.glance.text.Text
+          import androidx.glance.text.TextDecoration
+          import androidx.glance.text.TextStyle
+          import androidx.glance.unit.ColorProvider
+          import kotlinx.coroutines.CoroutineScope
+          import kotlinx.coroutines.Dispatchers
+          import kotlinx.coroutines.SupervisorJob
+          import kotlinx.coroutines.launch
+
+          private val ID_KEY = ActionParameters.Key<Long>("id")
+          private val widgetScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+          /** Zeichnet alle Widgets neu, auch wenn die App gleich danach geschlossen wird. */
+          fun refreshWidgets(ctx: Context) {
+              val app = ctx.applicationContext
+              widgetScope.launch { ShoppingWidget().updateAll(app) }
+          }
+
+          class ShoppingWidget : GlanceAppWidget() {
+              override val sizeMode: SizeMode = SizeMode.Exact
+
+              override suspend fun provideGlance(context: Context, id: GlanceId) {
+                  val flow = Store.items(context)
+                  val colors = ColorProviders(light = appColors(context, false), dark = appColors(context, true))
+                  provideContent {
+                      // Beobachtet die Liste: jede Änderung zeichnet das Widget neu.
+                      val items by flow.collectAsState()
+                      GlanceTheme(colors = colors) { WidgetContent(items) }
+                  }
+              }
+          }
+
+          @Composable
+          private fun WidgetContent(items: List<Item>) {
+              val ctx = LocalContext.current
+              val w = LocalSize.current.width
+              val h = LocalSize.current.height
+              val c = GlanceTheme.colors
+              val left = items.count { !it.done }
+              val noun = "$left zu kaufen"
+              val scale = ctx.resources.configuration.fontScale
+              val open = openApp(ctx, null)
+              val add = openApp(ctx, MainActivity.ACTION_ADD)
+              val tone = if (items.isNotEmpty() && left == 0) c.primary else c.onPrimaryContainer
+              val narrow = w < 160.dp
+              // Breit und niedrig: Zahl links, Kassenzettel rechts
+              val split = w >= 250.dp && h < 200.dp
+
+              Box(GlanceModifier.fillMaxSize().background(c.primaryContainer).clickable(open)) {
+                  if (split) {
+                      val lw = 132.dp
+                      Row(GlanceModifier.fillMaxSize()) {
+                          Column(GlanceModifier.width(lw).fillMaxHeight().padding(start = 16.dp, top = 14.dp, bottom = 14.dp)) {
+                              LabelRow(true)
+                              Label("$left", 28, tone, FontWeight.Bold)
+                              if (h >= 130.dp) Label("zu kaufen", 15, c.onPrimaryContainer)
+                              Spacer(GlanceModifier.defaultWeight())
+                              AddDisc(36.dp, add)
+                          }
+                          Column(GlanceModifier.defaultWeight().fillMaxHeight().padding(end = 16.dp, bottom = 12.dp)) {
+                              Receipt(items, w - lw - 16.dp, R.drawable.receipt_flat, h >= 150.dp, false, add)
+                          }
+                      }
+                  } else if (narrow && h < 190.dp && items.isNotEmpty()) {
+                      // Kleinste Größe: Zahl neben der Tasche, damit die Artikel Platz haben
+                      Column(GlanceModifier.fillMaxSize().padding(start = 16.dp, top = 10.dp, end = 10.dp, bottom = 8.dp)) {
+                          Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                              LabelRow(false)
+                              Spacer(GlanceModifier.width(6.dp))
+                              Label("$left", 24, tone, FontWeight.Bold, GlanceModifier.defaultWeight())
+                              AddDisc(34.dp, add)
+                          }
+                          Spacer(GlanceModifier.height(2.dp))
+                          ItemList(items, 13, 4.dp, c.onPrimaryContainer, c.onPrimaryContainer, c.primaryContainer, GlanceModifier.defaultWeight().fillMaxWidth())
+                      }
+                  } else {
+                      val hero = if (narrow) 28 else if (w >= 250.dp) 34 else 28
+                      val disc = if (w >= 250.dp) 44.dp else 36.dp
+                      val fits = noun.length * hero * 0.56f * scale <= (w - disc - 40.dp).value
+                      Column(GlanceModifier.fillMaxSize().padding(top = 12.dp, bottom = 12.dp)) {
+                          Row(GlanceModifier.fillMaxWidth().padding(start = 18.dp, end = 12.dp)) {
+                              Column(GlanceModifier.defaultWeight()) {
+                                  LabelRow(!narrow)
+                                  Label(if (fits) noun else "$left", hero, tone, FontWeight.Bold)
+                                  if (!fits) Label("zu kaufen", 15, c.onPrimaryContainer)
+                              }
+                              AddDisc(disc, add)
+                          }
+                          Spacer(GlanceModifier.height(if (narrow) 4.dp else 10.dp))
+                          if (!narrow) {
+                              Column(GlanceModifier.defaultWeight().fillMaxWidth().padding(horizontal = 16.dp)) {
+                                  Receipt(items, w - 32.dp, R.drawable.receipt_top, h >= 230.dp, h >= 300.dp, add)
+                              }
+                          } else if (items.isEmpty()) {
+                              Label("Liste starten", 15, c.onPrimaryContainer, FontWeight.Bold, GlanceModifier.padding(start = 18.dp).clickable(add))
+                          } else {
+                              ItemList(
+                                  items, 14, 6.dp, c.onPrimaryContainer, c.onPrimaryContainer, c.primaryContainer,
+                                  GlanceModifier.defaultWeight().fillMaxWidth().padding(start = 18.dp, end = 14.dp),
+                              )
+                          }
+                      }
+                  }
+              }
+          }
+
+          /** Der Kassenzettel mit Zickzack-Fuß. Steht in einer Spalte und füllt sie. */
+          @Composable
+          private fun ColumnScope.Receipt(items: List<Item>, width: Dp, shape: Int, total: Boolean, bigBag: Boolean, add: Action) {
+              val c = GlanceTheme.colors
+              val got = items.count { it.done }
+              Box(GlanceModifier.defaultWeight().fillMaxWidth(), contentAlignment = Alignment.Center) {
+                  Image(
+                      ImageProvider(shape), null, GlanceModifier.fillMaxSize(),
+                      contentScale = ContentScale.FillBounds, colorFilter = ColorFilter.tint(c.surface),
+                  )
+                  if (items.isEmpty()) {
+                      Column(
+                          GlanceModifier.fillMaxSize().padding(8.dp).clickable(add),
+                          verticalAlignment = Alignment.CenterVertically, horizontalAlignment = Alignment.CenterHorizontally,
+                      ) {
+                          if (bigBag) Icon(R.drawable.ic_bag, 96.dp, c.onSurfaceVariant)
+                          Label("Liste starten", 15, c.onSurface, FontWeight.Bold)
+                          if (total) Label("Mit + hinzufügen", 13, c.onSurfaceVariant)
+                      }
+                  } else {
+                      Column(GlanceModifier.fillMaxSize().padding(start = 12.dp, top = 4.dp, end = 12.dp)) {
+                          ItemList(items, 15, 8.dp, c.onSurface, c.onSurfaceVariant, c.surface, GlanceModifier.defaultWeight().fillMaxWidth())
+                          if (total) {
+                              Row(GlanceModifier.fillMaxWidth().height(40.dp), verticalAlignment = Alignment.CenterVertically) {
+                                  val all = got == items.size
+                                  val words = if (width < 200.dp) "$got/${items.size}" else if (all) "Alle $got gekauft" else "$got von ${items.size} gekauft"
+                                  Label(words, 15, c.onSurface, FontWeight.Bold, GlanceModifier.defaultWeight())
+                                  if (got > 0) {
+                                      Box(
+                                          GlanceModifier.width(72.dp).height(32.dp).cornerRadius(16.dp).clickable(actionRunCallback<ClearAction>()),
+                                          contentAlignment = Alignment.Center,
+                                      ) {
+                                          Image(
+                                              ImageProvider(R.drawable.pill), "Gekaufte entfernen", GlanceModifier.fillMaxSize(),
+                                              contentScale = ContentScale.FillBounds, colorFilter = ColorFilter.tint(c.onSurfaceVariant),
+                                          )
+                                          Label("Leeren", 14, c.onSurface, FontWeight.Medium)
+                                      }
+                                  }
+                              }
+                          }
+                      }
+                  }
+              }
+              Image(
+                  ImageProvider(zigzag(LocalContext.current, width)), null, GlanceModifier.fillMaxWidth().height(7.dp),
+                  contentScale = ContentScale.FillBounds, colorFilter = ColorFilter.tint(c.surface),
+              )
+          }
+
+          @Composable
+          private fun ItemList(
+              items: List<Item>, size: Int, gap: Dp, ink: ColorProvider, soft: ColorProvider, ground: ColorProvider, modifier: GlanceModifier,
+          ) {
+              LazyColumn(modifier) {
+                  items(items, itemId = { it.id }) { item ->
+                      Row(
+                          GlanceModifier.fillMaxWidth().padding(vertical = gap)
+                              .clickable(actionRunCallback<ToggleAction>(actionParametersOf(ID_KEY to item.id))),
+                          verticalAlignment = Alignment.CenterVertically,
+                      ) {
+                          Text(
+                              item.name, GlanceModifier.defaultWeight().padding(end = 8.dp), maxLines = 2,
+                              style = TextStyle(
+                                  color = if (item.done) soft else ink, fontSize = size.sp,
+                                  textDecoration = if (item.done) TextDecoration.LineThrough else TextDecoration.None,
+                              ),
+                          )
+                          if (item.done) {
+                              Box(GlanceModifier.size(20.dp), contentAlignment = Alignment.Center) {
+                                  Icon(R.drawable.ic_disc, 20.dp, ink, "Gekauft")
+                                  Icon(R.drawable.ic_check, 20.dp, ground)
+                              }
+                          } else {
+                              Icon(R.drawable.ic_ring, 20.dp, soft, "Nicht gekauft")
+                          }
+                      }
+                  }
+              }
+          }
+
+          @Composable
+          private fun LabelRow(words: Boolean) {
+              val c = GlanceTheme.colors
+              Row(verticalAlignment = Alignment.CenterVertically) {
+                  Icon(R.drawable.ic_bag, 20.dp, c.primary, "Einkauf")
+                  if (words) Label("Einkauf", 15, c.onPrimaryContainer, FontWeight.Normal, GlanceModifier.padding(start = 6.dp))
+              }
+          }
+
+          @Composable
+          private fun AddDisc(size: Dp, add: Action) {
+              val c = GlanceTheme.colors
+              Box(GlanceModifier.size(size).cornerRadius(size / 2).clickable(add), contentAlignment = Alignment.Center) {
+                  Icon(R.drawable.ic_disc, size, c.onPrimaryContainer)
+                  Icon(R.drawable.ic_plus, 20.dp, c.primaryContainer, "Artikel hinzufügen")
+              }
+          }
+
+          @Composable
+          private fun Icon(res: Int, size: Dp, color: ColorProvider, say: String? = null) =
+              Image(ImageProvider(res), say, GlanceModifier.size(size), colorFilter = ColorFilter.tint(color))
+
+          @Composable
+          private fun Label(
+              text: String, size: Int, color: ColorProvider, weight: FontWeight = FontWeight.Normal, modifier: GlanceModifier = GlanceModifier,
+          ) = Text(text, modifier, maxLines = 1, style = TextStyle(color = color, fontSize = size.sp, fontWeight = weight))
+
+          private fun openApp(ctx: Context, action: String?): Action = actionStartActivity(
+              Intent(ctx, MainActivity::class.java).setAction(action ?: Intent.ACTION_MAIN)
+                  .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+          )
+
+          /** Zackenrand in der Breite des Zettels, damit die Zacken in jeder Größe gleich aussehen. */
+          private fun zigzag(ctx: Context, width: Dp): Bitmap {
+              val d = ctx.resources.displayMetrics.density
+              val w = (width.value * d).toInt().coerceAtLeast(8)
+              val h = (7 * d).toInt().coerceAtLeast(2)
+              val n = (width.value / 8).toInt().coerceAtLeast(1)
+              val step = w.toFloat() / n
+              val path = Path().apply {
+                  moveTo(0f, 0f)
+                  for (i in 0 until n) {
+                      lineTo((i + 0.5f) * step, h.toFloat())
+                      lineTo((i + 1) * step, 0f)
+                  }
+                  close()
+              }
+              val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+              Canvas(bmp).drawPath(path, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.WHITE })
+              return bmp
+          }
+
+          class ToggleAction : ActionCallback {
+              override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+                  val id = parameters[ID_KEY] ?: return
+                  Store.toggle(context, id)
+                  ShoppingWidget().updateAll(context)
+              }
+          }
+
+          class ClearAction : ActionCallback {
+              override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+                  Store.clearDone(context)
+                  ShoppingWidget().updateAll(context)
+              }
+          }
+
+          class ShoppingWidgetReceiver : GlanceAppWidgetReceiver() {
+              override val glanceAppWidget: GlanceAppWidget = ShoppingWidget()
+          }
+          DATEIENDE
+      - name: "Datei Store.kt"
+        run: |
+          mkdir -p "bau/app/src/main/java/de/einkauf"
+          cat > "bau/app/src/main/java/de/einkauf/Store.kt" <<'DATEIENDE'
+          package de.einkauf
+
+          import android.content.Context
+          import kotlinx.coroutines.flow.MutableStateFlow
+          import kotlinx.coroutines.flow.StateFlow
+          import org.json.JSONArray
+          import org.json.JSONObject
+
+          data class Item(val id: Long, val name: String, val done: Boolean)
+
+          /** Gemeinsamer Speicher: App und Widget beobachten dieselbe Liste und sehen jede Änderung sofort. */
+          object Store {
+              private const val PREFS = "einkauf"
+              private const val KEY = "items"
+              private val state = MutableStateFlow<List<Item>>(emptyList())
+              private var loaded = false
+
+              @Synchronized
+              fun items(ctx: Context): StateFlow<List<Item>> {
+                  if (!loaded) {
+                      val raw = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null) ?: "[]"
+                      val arr = JSONArray(raw)
+                      state.value = List(arr.length()) {
+                          val o = arr.getJSONObject(it)
+                          Item(o.getLong("id"), o.getString("name"), o.getBoolean("done"))
+                      }
+                      loaded = true
+                  }
+                  return state
+              }
+
+              @Synchronized
+              private fun change(ctx: Context, block: (List<Item>) -> List<Item>) {
+                  val next = block(items(ctx).value)
+                  val arr = JSONArray()
+                  next.forEach { arr.put(JSONObject().put("id", it.id).put("name", it.name).put("done", it.done)) }
+                  ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, arr.toString()).apply()
+                  state.value = next
+              }
+
+              fun add(ctx: Context, name: String) {
+                  val n = name.trim()
+                  if (n.isEmpty()) return
+                  change(ctx) { list ->
+                      val id = maxOf(System.currentTimeMillis(), (list.maxOfOrNull { it.id } ?: 0L) + 1)
+                      listOf(Item(id, n, false)) + list
+                  }
+              }
+
+              fun toggle(ctx: Context, id: Long) =
+                  change(ctx) { list -> list.map { if (it.id == id) it.copy(done = !it.done) else it } }
+
+              fun clearDone(ctx: Context) = change(ctx) { list -> list.filter { !it.done } }
+          }
+          DATEIENDE
+      - name: "Datei ic_bag.xml"
+        run: |
+          mkdir -p "bau/app/src/main/res/drawable"
+          cat > "bau/app/src/main/res/drawable/ic_bag.xml" <<'DATEIENDE'
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="96dp" android:height="96dp"
+              android:viewportWidth="20" android:viewportHeight="20">
+              <path android:pathData="M4.4 6.8L15.6 6.8L16.6 17L3.4 17ZM7 9L7 5.8C7 4.1 8.3 2.8 10 2.8C11.7 2.8 13 4.1 13 5.8L13 9"
+                  android:strokeColor="#FFFFFFFF" android:strokeWidth="1.4" android:strokeLineCap="round" />
+          </vector>
+          DATEIENDE
+      - name: "Datei ic_check.xml"
+        run: |
+          mkdir -p "bau/app/src/main/res/drawable"
+          cat > "bau/app/src/main/res/drawable/ic_check.xml" <<'DATEIENDE'
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp" android:height="24dp"
+              android:viewportWidth="20" android:viewportHeight="20">
+              <path android:pathData="M6 10.3L8.9 13.2L14 7.4"
+                  android:strokeColor="#FFFFFFFF" android:strokeWidth="1.8" android:strokeLineCap="round" />
+          </vector>
+          DATEIENDE
+      - name: "Datei ic_disc.xml"
+        run: |
+          mkdir -p "bau/app/src/main/res/drawable"
+          cat > "bau/app/src/main/res/drawable/ic_disc.xml" <<'DATEIENDE'
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="48dp" android:height="48dp"
+              android:viewportWidth="20" android:viewportHeight="20">
+              <path android:pathData="M10 0A10 10 0 1 1 10 20A10 10 0 1 1 10 0Z" android:fillColor="#FFFFFFFF" />
+          </vector>
+          DATEIENDE
+      - name: "Datei ic_launcher_fg.xml"
+        run: |
+          mkdir -p "bau/app/src/main/res/drawable"
+          cat > "bau/app/src/main/res/drawable/ic_launcher_fg.xml" <<'DATEIENDE'
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp" android:height="108dp"
+              android:viewportWidth="108" android:viewportHeight="108">
+              <group android:scaleX="2.6" android:scaleY="2.6" android:translateX="28" android:translateY="28.3">
+              <path android:pathData="M4.4 6.8L15.6 6.8L16.6 17L3.4 17ZM7 9L7 5.8C7 4.1 8.3 2.8 10 2.8C11.7 2.8 13 4.1 13 5.8L13 9"
+                  android:strokeColor="#FFD6E3FF" android:strokeWidth="1.5" android:strokeLineCap="round" />
+              </group>
+          </vector>
+          DATEIENDE
+      - name: "Datei ic_plus.xml"
+        run: |
+          mkdir -p "bau/app/src/main/res/drawable"
+          cat > "bau/app/src/main/res/drawable/ic_plus.xml" <<'DATEIENDE'
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp" android:height="24dp"
+              android:viewportWidth="20" android:viewportHeight="20">
+              <path android:pathData="M10 3.5L10 16.5M3.5 10L16.5 10"
+                  android:strokeColor="#FFFFFFFF" android:strokeWidth="1.6" android:strokeLineCap="round" />
+          </vector>
+          DATEIENDE
+      - name: "Datei ic_ring.xml"
+        run: |
+          mkdir -p "bau/app/src/main/res/drawable"
+          cat > "bau/app/src/main/res/drawable/ic_ring.xml" <<'DATEIENDE'
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp" android:height="24dp"
+              android:viewportWidth="20" android:viewportHeight="20">
+              <path android:pathData="M10 1A9 9 0 1 1 10 19A9 9 0 1 1 10 1Z"
+                  android:strokeColor="#FFFFFFFF" android:strokeWidth="1.5" android:strokeLineCap="round" />
+          </vector>
+          DATEIENDE
+      - name: "Datei pill.xml"
+        run: |
+          mkdir -p "bau/app/src/main/res/drawable"
+          cat > "bau/app/src/main/res/drawable/pill.xml" <<'DATEIENDE'
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+              <stroke android:width="1dp" android:color="#FFFFFFFF" />
+              <corners android:radius="16dp" />
+          </shape>
+          DATEIENDE
+      - name: "Datei receipt_flat.xml"
+        run: |
+          mkdir -p "bau/app/src/main/res/drawable"
+          cat > "bau/app/src/main/res/drawable/receipt_flat.xml" <<'DATEIENDE'
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+              <solid android:color="#FFFFFFFF" />
+          </shape>
+          DATEIENDE
+      - name: "Datei receipt_top.xml"
+        run: |
+          mkdir -p "bau/app/src/main/res/drawable"
+          cat > "bau/app/src/main/res/drawable/receipt_top.xml" <<'DATEIENDE'
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+              <solid android:color="#FFFFFFFF" />
+              <corners android:topLeftRadius="16dp" android:topRightRadius="16dp"
+                  android:bottomLeftRadius="0dp" android:bottomRightRadius="0dp" />
+          </shape>
+          DATEIENDE
+      - name: "Datei ic_launcher.xml"
+        run: |
+          mkdir -p "bau/app/src/main/res/mipmap-anydpi-v26"
+          cat > "bau/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml" <<'DATEIENDE'
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@color/icon_bg" />
+              <foreground android:drawable="@drawable/ic_launcher_fg" />
+          </adaptive-icon>
+          DATEIENDE
+      - name: "Datei themes.xml"
+        run: |
+          mkdir -p "bau/app/src/main/res/values-night"
+          cat > "bau/app/src/main/res/values-night/themes.xml" <<'DATEIENDE'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <style name="Theme.Einkauf" parent="android:Theme.Material.NoActionBar" />
+          </resources>
+          DATEIENDE
+      - name: "Datei colors.xml"
+        run: |
+          mkdir -p "bau/app/src/main/res/values"
+          cat > "bau/app/src/main/res/values/colors.xml" <<'DATEIENDE'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <color name="icon_bg">#FF234EA0</color>
+          </resources>
+          DATEIENDE
+      - name: "Datei themes.xml"
+        run: |
+          mkdir -p "bau/app/src/main/res/values"
+          cat > "bau/app/src/main/res/values/themes.xml" <<'DATEIENDE'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <style name="Theme.Einkauf" parent="android:Theme.Material.Light.NoActionBar" />
+          </resources>
+          DATEIENDE
+      - name: "Datei shopping_widget_info.xml"
+        run: |
+          mkdir -p "bau/app/src/main/res/xml"
+          cat > "bau/app/src/main/res/xml/shopping_widget_info.xml" <<'DATEIENDE'
+          <?xml version="1.0" encoding="utf-8"?>
+          <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+              android:minWidth="110dp"
+              android:minHeight="110dp"
+              android:minResizeWidth="110dp"
+              android:minResizeHeight="110dp"
+              android:resizeMode="horizontal|vertical"
+              android:targetCellWidth="3"
+              android:targetCellHeight="3"
+              android:updatePeriodMillis="0"
+              android:widgetCategory="home_screen" />
+          DATEIENDE
+      - name: "Datei build.gradle.kts"
+        run: |
+          mkdir -p "bau"
+          cat > "bau/build.gradle.kts" <<'DATEIENDE'
+          plugins {
+              id("com.android.application") version "8.5.2" apply false
+              id("org.jetbrains.kotlin.android") version "2.0.20" apply false
+              id("org.jetbrains.kotlin.plugin.compose") version "2.0.20" apply false
+          }
+          DATEIENDE
+      - name: "Datei gradle.properties"
+        run: |
+          mkdir -p "bau"
+          cat > "bau/gradle.properties" <<'DATEIENDE'
+          org.gradle.jvmargs=-Xmx2048m
+          android.useAndroidX=true
+          kotlin.code.style=official
+          DATEIENDE
+      - name: "Datei settings.gradle.kts"
+        run: |
+          mkdir -p "bau"
+          cat > "bau/settings.gradle.kts" <<'DATEIENDE'
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = "Einkaufsliste"
+          include(":app")
+          DATEIENDE
       - name: Debug-APK bauen
-        run: cd "$PROJ" && gradle assembleDebug --no-daemon
+        run: cd bau && gradle assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: Einkaufsliste-APK
-          path: "**/app-debug.apk"
+          path: bau/app/build/outputs/apk/debug/app-debug.apk
